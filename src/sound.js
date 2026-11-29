@@ -101,3 +101,10 @@ export function sting() {
 export function chime() {
   [523, 659, 784, 1047].forEach((f, i) => tone(f, 1.4, { type: 'sine', vol: 0.18, at: i * 0.35 }));
 }
+
+// a cute giggle, placed left or right so the guard can tell where it came from
+export function giggle(pan = 0, vol = 0.25) {
+  [880, 990, 880, 1100, 990].forEach((f, i) => tone(f, 0.11, { type: 'triangle', vol, at: i * 0.09, pan, slide: f * 1.15 }));
+}
+export const whoosh = () => noise(0.35, { vol: 0.25, freq: 1200 });
+export const alarm = () => [0, 0.25].forEach((at) => tone(660, 0.18, { type: 'square', vol: 0.08, at }));

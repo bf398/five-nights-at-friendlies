@@ -38,5 +38,6 @@ Pick any role; empty mascot roles are played by the computer.
 - **Biscuit, Mochi, Pip**: click a highlighted room to sneak closer, then GO IN FOR A HUG at a door.
   If the door is shut you get sent home. TRIP A BREAKER knocks out one of the guard's systems until the tech fixes it.
   Pip can't move while the guard is watching him on camera.
+  GIGGLE plays a sound the guard hears from your side of the building, and WAVE makes you wave on the guard's camera.
 
 Multiplayer uses the Claude artifact `room` capability, so with `npm run dev` only solo mode is available.

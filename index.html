@@ -91,6 +91,7 @@
         <div class="power">Power left: <b id="power">100</b>%<div class="usage" id="usage"></div><div class="breakers" id="breakers"></div></div>
         <div id="camBtn" class="cam-toggle" role="button" tabindex="0">▲ CAMERAS <small>hover or Space</small></div>
         <div class="toast" id="toast"></div>
+        <div class="hearing" id="hearing"></div>
       </div>
     </section>
 
@@ -101,14 +102,28 @@
         <div class="mv-stats"><span id="mvClock">12 AM</span><small>Guard's power: <b id="mvPower">100</b>%</small></div>
       </div>
       <div class="mv-body">
-        <div class="mv-map" id="mvMap"></div>
+        <div class="scene" id="scene">
+          <div class="scene-bg" id="sceneBg"></div>
+          <div class="scene-props" id="sceneProps"></div>
+          <div class="scene-door" id="sceneDoor"><div class="door-glow"></div><span>GUARD'S OFFICE</span></div>
+          <div class="scene-cast" id="sceneCast"></div>
+          <div class="scene-exits" id="sceneExits"></div>
+          <canvas class="scene-static" id="sceneStatic" width="200" height="120"></canvas>
+          <div class="scene-rec" id="sceneRec">● REC · THE GUARD IS WATCHING YOU</div>
+          <div class="scene-light" id="sceneLight"></div>
+          <div class="scene-name" id="sceneName"></div>
+          <div class="scene-float" id="sceneFloat"></div>
+        </div>
         <div class="mv-side">
           <p class="mv-status" id="mvStatus"></p>
           <div class="cooldown"><i id="mvCd"></i></div>
-          <button class="big wide" id="mvEnter" hidden>GO IN FOR A HUG!</button>
-          <p class="mv-note" id="mvEnterNote" hidden>If the door is shut, you get sent home.</p>
-          <button class="big alt wide" id="mvTrip">TRIP A BREAKER</button>
-          <p class="mv-note" id="mvTripNote">Knocks out one of the guard's doors, lights or cameras until the Power Tech fixes it.</p>
+          <button class="big wide hug-btn" id="mvEnter" hidden>GO IN FOR A HUG!</button>
+          <div class="tricks">
+            <button class="trick" id="mvGiggle"><span>🤭</span><b>Giggle</b><small>The guard hears it from your side</small></button>
+            <button class="trick" id="mvWave"><span>👋</span><b>Wave</b><small>Wave at the camera if it's on you</small></button>
+            <button class="trick wide-trick" id="mvTrip"><span>⚡</span><b>Trip a breaker</b><small>Knock out a door, the lights or the cameras</small></button>
+          </div>
+          <div class="mini-map" id="mvMap"></div>
         </div>
       </div>
       <div class="toast" id="mvToast"></div>
@@ -121,10 +136,22 @@
         <div class="mv-stats"><span id="tvClock">12 AM</span><small id="tvSys"></small></div>
       </div>
       <div class="tv-body">
-        <div class="gen">
+        <div class="gen" id="tvGen">
           <h3>Generator</h3>
-          <div class="gauge"><div class="gauge-fill" id="tvGauge"></div><span id="tvPower">100%</span></div>
-          <div class="usage big-usage" id="tvUsage"></div>
+          <div class="gen-row">
+            <div class="gauge"><div class="gauge-fill" id="tvGauge"></div><span id="tvPower">100%</span></div>
+            <div class="wheel-wrap">
+              <svg viewBox="0 0 200 200" class="wheel" id="tvWheel">
+                <circle cx="100" cy="100" r="86" fill="none" stroke="#ff8fb1" stroke-width="14"/>
+                <g stroke="#ffd1e0" stroke-width="10" stroke-linecap="round">
+                  <line x1="100" y1="100" x2="100" y2="20"/><line x1="100" y1="100" x2="169" y2="140"/><line x1="100" y1="100" x2="31" y2="140"/>
+                </g>
+                <circle cx="100" cy="100" r="18" fill="#ffd84d"/>
+                <circle cx="100" cy="20" r="12" fill="#7be0c3"/>
+              </svg>
+              <div class="steam" id="tvSteam"><i></i><i></i><i></i></div>
+            </div>
+          </div>
           <button class="big wide crank" id="tvCrank">CRANK! <small>click fast, but don't overheat</small></button>
           <div class="heat"><span>Heat</span><div class="heat-bar"><i id="tvHeat"></i></div></div>
           <p class="mv-note" id="tvHeatNote"></p>
@@ -132,7 +159,8 @@
         <div class="fuses">
           <h3>Breaker box</h3>
           <div class="fuse-grid" id="tvFuses"></div>
-          <p class="mv-note">When a mascot trips a breaker, flip it back so the guard can use it again.</p>
+          <h3 class="sys-h">Guard's office</h3>
+          <div class="sys-board" id="tvBoard"></div>
         </div>
       </div>
       <div class="toast" id="tvToast"></div>

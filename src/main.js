@@ -8,7 +8,9 @@ const MOVE_EVERY_MS = 4_800;       // AI mascots get a move chance this often
 const PLAYER_MOVE_CD = 4_000;      // player mascots: wait between moves
 const DOOR_WAIT_MS = [5_000, 9_000];
 const ENTER_DELAY = 1_500;         // player mascot must wait at a door before going in
-const TRIP_CD = 30_000;            // mascot "trip a breaker" cooldown
+const TRIP_CD = 30_000;
+const GIGGLE_CD = 8_000;
+const WAVE_MS = 3_000;            // mascot "trip a breaker" cooldown
 const AUTO_FIX_MS = 10_000;        // breakers fix themselves this fast with no Power Tech
 const TECH_FIX_MS = 2_000;         // Power Tech flips a breaker back in this long
 const CRANK_POWER = 0.6, CRANK_HEAT = 14, HEAT_DECAY = 10, OVERHEAT_MS = 6_000;
@@ -38,6 +40,7 @@ const ADJ = {
   L: ['westhall'],
   R: ['easthall'],
 };
+const SIDE = { storage: -0.6, westhall: -0.8, L: -1, ballpit: 0.6, easthall: 0.8, R: 1, bakery: 0, party: 0 };
 const HOME = { biscuit: 'bakery', mochi: 'bakery', pip: 'storage' };
 const AI_PATH = {
   biscuit: ['bakery', 'party', 'westhall', 'L'],
@@ -65,7 +68,7 @@ function newState(mode) {
     cams: false, cam: 'bakery',
     m: MASCOT_IDS.map((id, i) => ({
       id, level: lv[i], pos: HOME[id], pending: null, doorAt: 0, atDoor: 0,
-      nextMove: 1500 + i * 1600, ctrl: null, cd: 0, ab: 12_000,
+      nextMove: 1500 + i * 1600, ctrl: null, cd: 0, ab: 12_000, gg: 0, wave: 0,
     })),
     br: { doorL: 0, doorR: 0, lights: 0, cams: 0 },  // 0 = ok, else time it broke
     fix: { doorL: 0, doorR: 0, lights: 0, cams: 0 }, // time a tech fix completes
@@ -188,7 +191,7 @@ function tick(dt) {
 
   for (const m of S.m) {
     if (m.ctrl) {
-      m.cd = Math.max(0, m.cd - dt); m.ab = Math.max(0, m.ab - dt);
+      m.cd = Math.max(0, m.cd - dt); m.ab = Math.max(0, m.ab - dt); m.gg = Math.max(0, m.gg - dt);
       // a move clicked a moment early (network lag) waits here instead of being lost
       if (m.pending && m.cd <= 0 && !(m.id === 'pip' && S.cams && S.cam === m.pos)) {
         const to = m.pending; m.pending = null;
@@ -294,6 +297,13 @@ function applyCommand(role, cmd) {
     m.pending = cmd.to; // applied on the next tick once the mascot is rested (and Pip isn't watched)
   } else if (cmd.a === 'enter' && isDoor(m.pos) && S.t - m.atDoor >= ENTER_DELAY) {
     resolveDoor(m);
+  } else if (cmd.a === 'giggle' && m.gg <= 0) {
+    m.gg = GIGGLE_CD;
+    const side = SIDE[m.pos] || 0;
+    sfx.giggle(side, isDoor(m.pos) ? 0.4 : m.pos.endsWith('hall') ? 0.25 : 0.12);
+    hear(side < 0 ? 'You hear giggling to the left…' : side > 0 ? 'You hear giggling to the right…' : 'You hear giggling somewhere far away…');
+  } else if (cmd.a === 'wave') {
+    m.wave = S.t + WAVE_MS;
   } else if (cmd.a === 'trip' && m.ab <= 0) {
     const ok = Object.keys(BREAKERS).filter((b) => !S.br[b]);
     if (!ok.length) return;
@@ -378,13 +388,13 @@ function render() {
     const r = ROOMS[S.cam];
     $('camName').textContent = `CAM ${r.cam} · ${r.name.toUpperCase()}`;
     const here = S.m.filter((m) => m.pos === S.cam);
-    const key = S.cam + here.map((m) => m.id).join();
+    const key = S.cam + here.map((m) => m.id + (m.wave > S.t ? 'w' : '')).join();
     const room = $('camRoom');
     if (room.dataset.key !== key) {
       room.dataset.key = key;
       room.className = `cam-room room-${S.cam}`;
       room.innerHTML = `<div class="props">${r.props}</div>` +
-        here.map((m, i) => `<div class="cam-mascot" style="left:${20 + i * 26}%">${mascotSVG(m.id, true)}</div>`).join('') +
+        here.map((m, i) => `<div class="cam-mascot ${m.wave > S.t ? 'waving' : ''}" style="left:${20 + i * 26}%">${mascotSVG(m.id, true)}${m.wave > S.t ? '<span class="wave-heart">👋💖</span>' : ''}</div>`).join('') +
         (here.length ? '' : '<div class="empty">all quiet… suspiciously quiet</div>');
     }
     for (const b of $('map').querySelectorAll('.cam-btn')) b.classList.toggle('sel', b.dataset.room === S.cam);
@@ -405,6 +415,14 @@ function toast(msg, id = 'toast') {
   t.classList.add('in');
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => t.classList.remove('in'), 3200);
+}
+let hearTimer;
+function hear(msg) {
+  const h = $('hearing');
+  h.textContent = msg;
+  h.classList.add('in');
+  clearTimeout(hearTimer);
+  hearTimer = setTimeout(() => h.classList.remove('in'), 2600);
 }
 function localToast(id, msg) {
   const t = $(id);
@@ -572,10 +590,10 @@ const net = {
     const st = {
       ph: S.over ? 'end' : 'play',
       t: Math.round(S.t), hm: S.hourMs, pw: Math.round(S.power * 10) / 10, use: usage(),
-      ll: S.lightL, lr: S.lightR, cams: S.cams, cam: S.cam,
+      ll: S.lightL, lr: S.lightR, dl: S.doorL, dr: S.doorR, cams: S.cams, cam: S.cam,
       br: Object.fromEntries(Object.keys(S.br).map((b) => [b, S.br[b] ? (S.fix[b] ? 2 : 1) : 0])),
       heat: Math.round(S.heat), lock: S.lock > 0,
-      m: S.m.map((m) => ({ id: m.id, pos: m.pos, ctrl: !!m.ctrl, cd: Math.round(m.cd), ab: Math.round(m.ab), wait: isDoor(m.pos) ? Math.max(0, Math.round(ENTER_DELAY - (S.t - m.atDoor))) : 0 })),
+      m: S.m.map((m) => ({ id: m.id, pos: m.pos, ctrl: !!m.ctrl, cd: Math.round(m.cd), ab: Math.round(m.ab), gg: Math.round(m.gg), wv: m.wave > S.t, wait: isDoor(m.pos) ? Math.max(0, Math.round(ENTER_DELAY - (S.t - m.atDoor))) : 0 })),
       end: S.end, gifts: S.gifts, toast: S.toast, bo: S.power <= 0,
     };
     this.pres({ st });
@@ -600,7 +618,7 @@ const net = {
       return;
     }
     if (st.ph === 'play') {
-      if (this.view !== 'play') { this.view = 'play'; sfx.unlock(); }
+      if (this.view !== 'play') { this.view = 'play'; sfx.unlock(); mv.pos = null; mv.cast = ''; mv.watched = false; }
       if (this.role === 'tech') renderTech(st); else renderMascot(st);
     } else if (st.ph === 'end' && st.end) {
       const key = 'end' + st.end.kind + st.end.who + st.t;
@@ -675,8 +693,34 @@ function buildMascotMap() {
   const box = $('mvMap');
   box.innerHTML = Object.entries(SPOTS).map(([id, s]) =>
     `<button class="spot ${isDoor(id) ? 'door-spot' : ''}" data-spot="${id}" style="left:${s.x}%;top:${s.y}%"><b>${s.name}</b><span class="here"></span></button>`
-  ).join('') + '<div class="office-spot">GUARD\'S OFFICE</div>';
+  ).join('');
   box.dataset.built = '1';
+}
+
+const mv = { pos: null, watched: false, cast: '', floatN: 0 };
+
+function buildScene(me) {
+  const pos = me.pos;
+  const scene = $('scene');
+  scene.classList.toggle('at-door', isDoor(pos));
+  scene.classList.remove('arrive');
+  void scene.offsetWidth; // restart the arrive animation
+  scene.classList.add('arrive');
+  $('sceneBg').className = 'scene-bg ' + (isDoor(pos) ? 'room-door' : `room-${pos}`);
+  $('sceneProps').textContent = isDoor(pos) ? '' : ROOMS[pos].props;
+  $('sceneName').textContent = isDoor(pos) ? `Outside the office · ${SPOTS[pos].name}` : `${ROOMS[pos].name} · CAM ${ROOMS[pos].cam}`;
+  $('sceneDoor').className = 'scene-door ' + (pos === 'L' ? 'right-side' : 'left-side');
+  // exits sit on the edge of the scene in the direction of the room they lead to
+  const here = SPOTS[pos];
+  $('sceneExits').innerHTML = ADJ[pos].map((to) => {
+    const t = SPOTS[to];
+    let dx = t.x - here.x, dy = t.y - here.y;
+    const len = Math.hypot(dx, dy) || 1;
+    dx /= len; dy /= len;
+    const arrow = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? '→' : '←') : (dy > 0 ? '↓' : '↑');
+    const x = 50 + dx * 38, y = 52 + dy * 38;
+    return `<button class="exit" data-spot="${to}" style="left:${x}%;top:${y}%">${arrow} ${isDoor(to) ? 'Sneak to the ' + t.name.toLowerCase() : t.name}</button>`;
+  }).join('');
 }
 
 function renderMascot(st) {
@@ -690,64 +734,142 @@ function renderMascot(st) {
   }
   $('mvClock').textContent = `${Math.min(5, Math.floor(st.t / st.hm)) || 12} AM`;
   $('mvPower').textContent = Math.ceil(st.pw);
+
+  if (mv.pos !== me.pos) {
+    if (mv.pos) sfx.whoosh();
+    mv.pos = me.pos;
+    buildScene(me);
+  }
   const watched = st.cams && st.cam === me.pos;
   const frozen = me.id === 'pip' && watched;
   const canMove = me.cd <= 0 && !frozen && !st.bo;
+  const atDoor = isDoor(me.pos);
+  const lit = (me.pos === 'L' && st.ll) || (me.pos === 'R' && st.lr);
+  if (watched && !mv.watched) sfx.alarm();
+  mv.watched = watched;
+
+  const scene = $('scene');
+  scene.classList.toggle('watched', watched);
+  scene.classList.toggle('lit', lit);
+  scene.classList.toggle('frozen', frozen);
+  scene.classList.toggle('resting', me.cd > 0);
+
+  // who is in this room: you big in the middle, teammates beside you
+  const others = st.m.filter((m) => m.pos === me.pos && m.id !== me.id);
+  const castKey = me.id + (me.wv ? 'w' : '') + others.map((m) => m.id + (m.wv ? 'w' : '')).join();
+  if (mv.cast !== castKey) {
+    mv.cast = castKey;
+    $('sceneCast').innerHTML =
+      others.map((m, i) => `<div class="cast other ${m.wv ? 'waving' : ''}" style="left:${i ? 78 : 22}%">${mascotSVG(m.id, true)}</div>`).join('') +
+      `<div class="cast me ${me.wv ? 'waving' : ''}">${mascotSVG(me.id, true)}</div>`;
+  }
+  for (const b of $('sceneExits').querySelectorAll('.exit')) b.disabled = !canMove;
+
   for (const b of $('mvMap').querySelectorAll('.spot')) {
     const id = b.dataset.spot;
     const near = ADJ[me.pos].includes(id);
     b.classList.toggle('cur', id === me.pos);
     b.classList.toggle('next', near && canMove);
     b.disabled = !(near && canMove);
-    const others = st.m.filter((m) => m.pos === id && m.id !== me.id).map((m) => MASCOTS[m.id].name);
-    const txt = (id === me.pos ? 'YOU' : '') + (others.length ? (id === me.pos ? ' + ' : '') + others.join(', ') : '');
-    const here = b.querySelector('.here');
-    if (here.textContent !== txt) here.textContent = txt;
+    const mates = st.m.filter((m) => m.pos === id && m.id !== me.id).map((m) => MASCOTS[m.id].name);
+    const txt = (id === me.pos ? 'YOU' : '') + (mates.length ? (id === me.pos ? ' + ' : '') + mates.join(', ') : '');
+    const hereEl = b.querySelector('.here');
+    if (hereEl.textContent !== txt) hereEl.textContent = txt;
     b.classList.toggle('cam-on', st.cams && st.cam === id);
   }
-  const atDoor = isDoor(me.pos);
-  const lit = (me.pos === 'L' && st.ll) || (me.pos === 'R' && st.lr);
+
   $('mvStatus').textContent = st.bo ? 'The power is out! Everyone is going in for a group hug…'
-    : frozen ? 'The guard is watching you on camera. You\'re frozen until they look away!'
-      : atDoor ? (lit ? 'The guard shone a light on you! Go in now, or sneak back.' : 'You\'re at the office door. Go in for the hug when you dare.')
-        : watched ? 'The guard is watching this room on camera.'
-          : me.cd > 0 ? 'Catching your breath…' : 'Pick a highlighted room to sneak into.';
+    : frozen ? 'The guard is watching you! Pip freezes on camera. Wave, or wait for them to look away.'
+      : atDoor ? (lit ? 'The guard shone a light on you! Go in now, or sneak back.' : 'You\'re right outside the office. Go in for the hug when you dare.')
+        : watched ? 'The camera is on you! Wave hello, or sneak off.'
+          : me.cd > 0 ? 'Catching your breath…' : 'Click a glowing exit to sneak closer.';
   $('mvStatus').classList.toggle('alert', watched || lit);
   $('mvCd').style.width = `${100 - Math.min(100, (me.cd / PLAYER_MOVE_CD) * 100)}%`;
   $('mvEnter').hidden = !atDoor;
-  $('mvEnterNote').hidden = !atDoor;
   $('mvEnter').disabled = me.wait > 0 || st.bo;
   $('mvEnter').textContent = me.wait > 0 ? `GET READY… ${Math.ceil(me.wait / 1000)}` : 'GO IN FOR A HUG!';
   const outAll = Object.values(st.br).every(Boolean);
-  $('mvTrip').disabled = me.ab > 0 || st.bo || outAll;
-  $('mvTrip').textContent = me.ab > 0 ? `TRIP A BREAKER (${Math.ceil(me.ab / 1000)}s)` : 'TRIP A BREAKER';
+  setTrick('mvTrip', me.ab, st.bo || outAll);
+  setTrick('mvGiggle', me.gg, st.bo);
+  setTrick('mvWave', me.wv ? 1 : 0, st.bo);
 }
 
+function setTrick(id, cd, off) {
+  const b = $(id);
+  b.disabled = cd > 0 || off;
+  let c = b.querySelector('.cd');
+  if (!c) { c = document.createElement('em'); c.className = 'cd'; b.appendChild(c); }
+  c.textContent = cd > 1000 ? `${Math.ceil(cd / 1000)}s` : '';
+}
+
+function floatEmoji(txt) {
+  const f = document.createElement('div');
+  f.className = 'floater';
+  f.textContent = txt;
+  f.style.left = 40 + Math.random() * 20 + '%';
+  $('sceneFloat').appendChild(f);
+  setTimeout(() => f.remove(), 1800);
+}
+
+// camera static over the mascot's scene while the guard is watching
+const ssc = $('sceneStatic').getContext('2d');
+function drawSceneStatic() {
+  if ($('scene').classList.contains('watched') && $('mascotView').classList.contains('active')) {
+    const img = ssc.createImageData(200, 120);
+    for (let i = 0; i < img.data.length; i += 4) {
+      const v = Math.random() * 255;
+      img.data[i] = v; img.data[i + 1] = v * 0.8; img.data[i + 2] = v * 0.9; img.data[i + 3] = 40;
+    }
+    ssc.putImageData(img, 0, 0);
+  }
+  requestAnimationFrame(drawSceneStatic);
+}
+requestAnimationFrame(drawSceneStatic);
+
 // ---------- power tech view ----------
+const tv = { rot: 0, jiggle: {} };
+const JIGGLES = 3;
+
 function renderTech(st) {
   show('techView');
   const box = $('tvFuses');
   if (!box.dataset.built) {
     box.dataset.built = '1';
     box.innerHTML = Object.entries(BREAKERS).map(([b, name]) =>
-      `<button class="fuse" data-b="${b}"><span class="lever"></span><b>${name}</b><small></small></button>`).join('');
+      `<button class="fuse" data-b="${b}"><span class="lever"></span><b>${name}</b><small></small><span class="sparks"><i></i><i></i><i></i><i></i></span></button>`).join('');
+    $('tvBoard').innerHTML = [['dl', '🚪', 'Left door'], ['dr', '🚪', 'Right door'], ['li', '💡', 'Lights'], ['ca', '📹', 'Cameras']]
+      .map(([k, ico, name]) => `<div class="sys" data-k="${k}"><span>${ico}</span><b>${name}</b><small></small></div>`).join('');
   }
   $('tvClock').textContent = `${Math.min(5, Math.floor(st.t / st.hm)) || 12} AM`;
-  $('tvSys').textContent = st.cams ? 'Guard is on the cameras' : (st.ll || st.lr) ? 'Guard is using a light' : 'Guard is in the office';
+  $('tvSys').textContent = `Power use: ${st.use} bar${st.use === 1 ? '' : 's'}`;
   $('tvPower').textContent = `${Math.ceil(st.pw)}%`;
   $('tvGauge').style.height = `${st.pw}%`;
   $('tvGauge').classList.toggle('low', st.pw < 25);
-  $('tvUsage').innerHTML = 'Usage: ' + '<i></i>'.repeat(st.use);
   $('tvHeat').style.width = `${st.heat}%`;
   $('tvHeat').classList.toggle('hot', st.lock || st.heat > 75);
+  $('tvGen').classList.toggle('steaming', st.heat > 55 || st.lock);
+  $('tvGen').classList.toggle('overheated', st.lock);
   $('tvCrank').disabled = st.lock || st.bo || st.pw >= 100;
-  $('tvHeatNote').textContent = st.lock ? 'Overheated! Let it cool down…' : st.pw >= 100 ? 'Fully charged.' : '';
+  $('tvHeatNote').textContent = st.lock ? 'Overheated! Let it cool down…' : st.pw >= 100 ? 'Fully charged.' : st.heat > 75 ? 'Careful, it\'s getting hot!' : '';
   for (const f of box.querySelectorAll('.fuse')) {
-    const s = st.br[f.dataset.b];
+    const b = f.dataset.b;
+    const s = st.br[b];
+    if (s !== 1) tv.jiggle[b] = 0;
     f.classList.toggle('out', s === 1);
     f.classList.toggle('fixing', s === 2);
     f.disabled = s !== 1 || st.bo;
-    f.querySelector('small').textContent = s === 1 ? 'TRIPPED · click to fix' : s === 2 ? 'Flipping back…' : 'OK';
+    f.querySelector('small').textContent = s === 1 ? `TRIPPED · jiggle it ${JIGGLES - (tv.jiggle[b] || 0)}×` : s === 2 ? 'Flipping back on…' : 'OK';
+  }
+  const sys = {
+    dl: st.br.doorL ? ['NO POWER', 'bad'] : st.dl ? ['SHUT', 'on'] : ['open', ''],
+    dr: st.br.doorR ? ['NO POWER', 'bad'] : st.dr ? ['SHUT', 'on'] : ['open', ''],
+    li: st.br.lights ? ['NO POWER', 'bad'] : (st.ll || st.lr) ? ['ON', 'on'] : ['off', ''],
+    ca: st.br.cams ? ['NO POWER', 'bad'] : st.cams ? [`watching ${ROOMS[st.cam].name}`, 'on'] : ['off', ''],
+  };
+  for (const el of $('tvBoard').querySelectorAll('.sys')) {
+    const [txt, cls] = sys[el.dataset.k];
+    el.className = `sys ${cls}`;
+    el.querySelector('small').textContent = txt;
   }
 }
 
@@ -817,17 +939,32 @@ $('map').addEventListener('click', (e) => {
 });
 
 // mascot player
-$('mvMap').addEventListener('click', (e) => {
-  const b = e.target.closest('.spot');
-  if (b && !b.disabled) { net.send({ a: 'move', to: b.dataset.spot }); sfx.blip(); }
-});
-$('mvEnter').onclick = () => net.send({ a: 'enter' });
-$('mvTrip').onclick = () => net.send({ a: 'trip' });
+for (const box of [$('mvMap'), $('sceneExits')]) {
+  box.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-spot]');
+    if (b && !b.disabled) { net.send({ a: 'move', to: b.dataset.spot }); sfx.blip(); }
+  });
+}
+$('mvEnter').onclick = () => { net.send({ a: 'enter' }); floatEmoji('💖'); };
+$('mvTrip').onclick = () => { net.send({ a: 'trip' }); floatEmoji('⚡'); };
+$('mvGiggle').onclick = () => { net.send({ a: 'giggle' }); sfx.giggle(0, 0.15); floatEmoji('🤭'); };
+$('mvWave').onclick = () => { net.send({ a: 'wave' }); floatEmoji('👋'); };
 // power tech
-$('tvCrank').onclick = () => { net.send({ a: 'crank' }); sfx.blip(); };
+$('tvCrank').onclick = () => {
+  net.send({ a: 'crank' });
+  sfx.blip();
+  tv.rot += 45;
+  $('tvWheel').style.transform = `rotate(${tv.rot}deg)`;
+};
 $('tvFuses').addEventListener('click', (e) => {
   const f = e.target.closest('.fuse');
-  if (f && !f.disabled) { net.send({ a: 'fix', b: f.dataset.b }); sfx.door('open'); }
+  if (!f || f.disabled) return;
+  const b = f.dataset.b;
+  tv.jiggle[b] = (tv.jiggle[b] || 0) + 1;
+  f.classList.remove('wiggle'); void f.offsetWidth; f.classList.add('wiggle');
+  sfx.door('open');
+  if (tv.jiggle[b] >= JIGGLES) { tv.jiggle[b] = 0; net.send({ a: 'fix', b }); }
+  f.querySelector('small').textContent = `TRIPPED · jiggle it ${JIGGLES - tv.jiggle[b]}×`;
 });
 
 // keyboard
