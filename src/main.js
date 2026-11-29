@@ -1,6 +1,7 @@
 import { mascotSVG, MASCOTS } from './mascots.js';
 import * as sfx from './sound.js';
 import { roomSVG } from './rooms.js';
+import { localRoom } from './localroom.js';
 
 // ================= tuning =================
 const HOUR_MS = 45_000;            // solo: one in-game hour (night = 4.5 min)
@@ -546,8 +547,10 @@ const net = {
       const use = window.claude && window.claude.use;
       this.roomCap = use ? await window.claude.use('room') : null;
     } catch { this.roomCap = null; }
+    if (!this.roomCap && localRoom) { this.roomCap = localRoom; this.local = true; }
     $('mpBtn').disabled = !this.roomCap;
-    if (!this.roomCap) $('mpHint').innerHTML += '<br/>Multiplayer works when this game is opened from its shared Claude link.';
+    if (!this.roomCap) $('mpHint').innerHTML += '<br/>Multiplayer needs the shared Claude link or \`npm run dev\`.';
+    else if (this.local) $('mpHint').innerHTML += '<br/>Party mode: friends on the same Wi-Fi open this page using your network address.';
   },
 
   async join() {

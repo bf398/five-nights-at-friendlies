@@ -40,4 +40,9 @@ Pick any role; empty mascot roles are played by the computer.
   Pip can't move while the guard is watching him on camera.
   GIGGLE plays a sound the guard hears from your side of the building, and WAVE makes you wave on the guard's camera.
 
-Multiplayer uses the Claude artifact `room` capability, so with `npm run dev` only solo mode is available.
+Party mode works two ways:
+
+- **On your own network:** run `npm run dev`. It prints a `Network:` address (like `http://192.168.1.20:5173`).
+  Everyone on the same Wi-Fi opens that address and joins with the same room code. The dev server relays the game
+  (see `vite.config.js`), so keep it running while you play.
+- **From the shared Claude link:** uses the artifact `room` capability, so it works for anyone you share it with.
