@@ -97,69 +97,105 @@
 
     <!-- mascot player view -->
     <section id="mascotView" class="screen">
-      <div class="mv-top">
-        <div class="mv-who" id="mvWho"></div>
-        <div class="mv-stats"><span id="mvClock">12 AM</span><small>Guard's power: <b id="mvPower">100</b>%</small></div>
+      <div class="scene" id="scene">
+        <div class="scene-bg" id="sceneBg"></div>
+        <div class="scene-door" id="sceneDoor"><div class="door-glow"></div><div class="door-frame-sign">OFFICE</div></div>
+        <div class="scene-cast" id="sceneCast"></div>
+        <div class="scene-shade"></div>
+        <div class="scene-light" id="sceneLight"></div>
+        <div class="scene-exits" id="sceneExits"></div>
+        <canvas class="scene-static" id="sceneStatic" width="200" height="120"></canvas>
+        <div class="scene-float" id="sceneFloat"></div>
       </div>
-      <div class="mv-body">
-        <div class="scene" id="scene">
-          <div class="scene-bg" id="sceneBg"></div>
-          <div class="scene-props" id="sceneProps"></div>
-          <div class="scene-door" id="sceneDoor"><div class="door-glow"></div><span>GUARD'S OFFICE</span></div>
-          <div class="scene-cast" id="sceneCast"></div>
-          <div class="scene-exits" id="sceneExits"></div>
-          <canvas class="scene-static" id="sceneStatic" width="200" height="120"></canvas>
-          <div class="scene-rec" id="sceneRec">● REC · THE GUARD IS WATCHING YOU</div>
-          <div class="scene-light" id="sceneLight"></div>
-          <div class="scene-name" id="sceneName"></div>
-          <div class="scene-float" id="sceneFloat"></div>
+      <div class="m-hud">
+        <div class="m-card" id="mvWho"></div>
+        <div class="m-clock"><span id="mvClock">12 AM</span><small><i class="batt"><i id="mvBatt"></i></i><span>Guard's power <b id="mvPower">100</b>%</span></small></div>
+        <div class="m-banner" id="mvStatus"></div>
+        <div class="m-rec" id="sceneRec"><span class="lens"></span>REC · THE GUARD IS WATCHING YOU</div>
+        <div class="m-room" id="sceneName"></div>
+        <div class="m-rest" id="mvRest"><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="16" class="ring-bg"/><circle cx="20" cy="20" r="16" class="ring" id="mvCd"/></svg><span>catching your breath</span></div>
+        <button class="hug-btn" id="mvEnter" hidden>GO IN FOR A HUG!</button>
+        <div class="dock">
+          <button class="trick" id="mvGiggle"><span class="t-ico">🤭</span><b>Giggle</b><small>Guard hears it from your side</small></button>
+          <button class="trick" id="mvWave"><span class="t-ico">👋</span><b>Wave</b><small>Say hi to the camera</small></button>
+          <button class="trick" id="mvTrip"><span class="t-ico">⚡</span><b>Trip breaker</b><small>Knock out the guard's stuff</small></button>
         </div>
-        <div class="mv-side">
-          <p class="mv-status" id="mvStatus"></p>
-          <div class="cooldown"><i id="mvCd"></i></div>
-          <button class="big wide hug-btn" id="mvEnter" hidden>GO IN FOR A HUG!</button>
-          <div class="tricks">
-            <button class="trick" id="mvGiggle"><span>🤭</span><b>Giggle</b><small>The guard hears it from your side</small></button>
-            <button class="trick" id="mvWave"><span>👋</span><b>Wave</b><small>Wave at the camera if it's on you</small></button>
-            <button class="trick wide-trick" id="mvTrip"><span>⚡</span><b>Trip a breaker</b><small>Knock out a door, the lights or the cameras</small></button>
-          </div>
-          <div class="mini-map" id="mvMap"></div>
-        </div>
+        <div class="mini-map" id="mvMap"></div>
       </div>
       <div class="toast" id="mvToast"></div>
     </section>
 
     <!-- power tech view -->
     <section id="techView" class="screen">
-      <div class="mv-top">
-        <div class="mv-who"><span class="role-ico">⚡</span> POWER TECH <small>Keep the guard's power on until 6 AM</small></div>
-        <div class="mv-stats"><span id="tvClock">12 AM</span><small id="tvSys"></small></div>
+      <div class="basement">
+        <svg class="basement-bg" viewBox="0 0 1280 720" preserveAspectRatio="xMidYMid slice">
+          <defs>
+            <pattern id="brick" width="120" height="60" patternUnits="userSpaceOnUse">
+              <rect width="120" height="60" fill="#2a2430"/><rect x="2" y="2" width="56" height="26" fill="#332b3a"/><rect x="62" y="2" width="56" height="26" fill="#30293a"/>
+              <rect x="-28" y="32" width="56" height="26" fill="#30293a"/><rect x="32" y="32" width="56" height="26" fill="#352d3d"/><rect x="92" y="32" width="56" height="26" fill="#332b3a"/>
+            </pattern>
+          </defs>
+          <rect width="1280" height="560" fill="url(#brick)"/>
+          <rect y="560" width="1280" height="160" fill="#1b1720"/>
+          <rect y="552" width="1280" height="10" fill="#0008"/>
+          <g fill="none" stroke-linecap="round">
+            <path d="M0 90 H1280" stroke="#5a4a66" stroke-width="22"/><path d="M0 90 H1280" stroke="#6b5a78" stroke-width="8"/>
+            <path d="M1180 90 V560" stroke="#5a4a66" stroke-width="22"/>
+            <path d="M80 90 V40 H1280" stroke="#4a3a56" stroke-width="14"/>
+          </g>
+          <g fill="#7be0c3"><circle cx="300" cy="90" r="16"/><circle cx="900" cy="90" r="16"/><circle cx="1180" cy="300" r="16"/></g>
+          <line x1="640" y1="0" x2="640" y2="40" stroke="#2b1d2e" stroke-width="4"/>
+          <circle cx="640" cy="52" r="16" fill="#fff3c4"/>
+          <path d="M624 56 L300 560 L980 560 L656 56 Z" fill="#fff3c4" opacity=".05"/>
+          <rect x="470" y="150" width="180" height="70" rx="8" fill="#ffd84d"/>
+          <text x="560" y="182" text-anchor="middle" font-size="22" font-weight="900" fill="#2a2430" font-family="sans-serif">⚡ DANGER</text>
+          <text x="560" y="206" text-anchor="middle" font-size="15" font-weight="700" fill="#2a2430" font-family="sans-serif">extremely cute voltage</text>
+        </svg>
+        <div class="vignette"></div>
       </div>
-      <div class="tv-body">
-        <div class="gen" id="tvGen">
-          <h3>Generator</h3>
-          <div class="gen-row">
-            <div class="gauge"><div class="gauge-fill" id="tvGauge"></div><span id="tvPower">100%</span></div>
-            <div class="wheel-wrap">
-              <svg viewBox="0 0 200 200" class="wheel" id="tvWheel">
-                <circle cx="100" cy="100" r="86" fill="none" stroke="#ff8fb1" stroke-width="14"/>
-                <g stroke="#ffd1e0" stroke-width="10" stroke-linecap="round">
-                  <line x1="100" y1="100" x2="100" y2="20"/><line x1="100" y1="100" x2="169" y2="140"/><line x1="100" y1="100" x2="31" y2="140"/>
-                </g>
-                <circle cx="100" cy="100" r="18" fill="#ffd84d"/>
-                <circle cx="100" cy="20" r="12" fill="#7be0c3"/>
-              </svg>
-              <div class="steam" id="tvSteam"><i></i><i></i><i></i></div>
-            </div>
+      <div class="t-hud">
+        <div class="m-card"><span class="role-ico">🔧</span><div><b>POWER TECH</b><small>Keep the guard's power on until 6 AM</small></div></div>
+        <div class="m-clock"><span id="tvClock">12 AM</span><small id="tvSys"></small></div>
+      </div>
+      <!-- generator -->
+      <div class="generator" id="tvGen">
+        <div class="gen-body">
+          <div class="gen-plate">GEN-2000 · SNUGGLE POWER</div>
+          <div class="dial">
+            <svg viewBox="0 0 200 130">
+              <path d="M20 110 A80 80 0 0 1 180 110" fill="none" stroke="#3a2a40" stroke-width="18"/>
+              <path d="M20 110 A80 80 0 0 1 52 46" fill="none" stroke="#ff4d6d" stroke-width="18"/>
+              <path d="M52 46 A80 80 0 0 1 100 30" fill="none" stroke="#ffd84d" stroke-width="18"/>
+              <path d="M100 30 A80 80 0 0 1 180 110" fill="none" stroke="#7be0c3" stroke-width="18"/>
+              <g id="tvGauge" class="needle"><line x1="100" y1="110" x2="100" y2="40" stroke="#fff" stroke-width="6" stroke-linecap="round"/></g>
+              <circle cx="100" cy="110" r="12" fill="#ffd84d"/>
+            </svg>
+            <span id="tvPower">100%</span>
           </div>
-          <button class="big wide crank" id="tvCrank">CRANK! <small>click fast, but don't overheat</small></button>
-          <div class="heat"><span>Heat</span><div class="heat-bar"><i id="tvHeat"></i></div></div>
-          <p class="mv-note" id="tvHeatNote"></p>
+          <div class="thermo"><div class="thermo-tube"><i id="tvHeat"></i></div><span>HEAT</span></div>
+          <div class="vents"><i></i><i></i><i></i><i></i></div>
+          <div class="steam" id="tvSteam"><i></i><i></i><i></i></div>
         </div>
-        <div class="fuses">
-          <h3>Breaker box</h3>
-          <div class="fuse-grid" id="tvFuses"></div>
-          <h3 class="sys-h">Guard's office</h3>
+        <button class="crank-wheel" id="tvCrank" aria-label="Crank the generator">
+          <svg viewBox="0 0 200 200" class="wheel" id="tvWheel">
+            <circle cx="100" cy="100" r="84" fill="none" stroke="#ff8fb1" stroke-width="16"/>
+            <g stroke="#ffd1e0" stroke-width="12" stroke-linecap="round"><line x1="100" y1="100" x2="100" y2="22"/><line x1="100" y1="100" x2="168" y2="139"/><line x1="100" y1="100" x2="32" y2="139"/></g>
+            <circle cx="100" cy="100" r="20" fill="#ffd84d"/><circle cx="100" cy="20" r="14" fill="#7be0c3"/>
+          </svg>
+          <span class="crank-label">CLICK TO CRANK</span>
+        </button>
+        <p class="gen-note" id="tvHeatNote"></p>
+      </div>
+      <!-- breaker panel -->
+      <div class="breaker-panel">
+        <div class="bp-head"><span class="bolt"></span>BREAKER BOX<span class="bolt"></span></div>
+        <div class="fuse-grid" id="tvFuses"></div>
+        <div class="bp-foot">Mascots trip these. Jiggle a tripped switch 3 times to flip it back.</div>
+      </div>
+      <!-- monitor -->
+      <div class="crt">
+        <div class="crt-screen">
+          <div class="crt-title">GUARD OFFICE · LIVE</div>
           <div class="sys-board" id="tvBoard"></div>
         </div>
       </div>

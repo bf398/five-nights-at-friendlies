@@ -1,5 +1,6 @@
 import { mascotSVG, MASCOTS } from './mascots.js';
 import * as sfx from './sound.js';
+import { roomSVG } from './rooms.js';
 
 // ================= tuning =================
 const HOUR_MS = 45_000;            // solo: one in-game hour (night = 4.5 min)
@@ -393,7 +394,7 @@ function render() {
     if (room.dataset.key !== key) {
       room.dataset.key = key;
       room.className = `cam-room room-${S.cam}`;
-      room.innerHTML = `<div class="props">${r.props}</div>` +
+      room.innerHTML = roomSVG(S.cam) +
         here.map((m, i) => `<div class="cam-mascot ${m.wave > S.t ? 'waving' : ''}" style="left:${20 + i * 26}%">${mascotSVG(m.id, true)}${m.wave > S.t ? '<span class="wave-heart">👋💖</span>' : ''}</div>`).join('') +
         (here.length ? '' : '<div class="empty">all quiet… suspiciously quiet</div>');
     }
@@ -707,7 +708,7 @@ function buildScene(me) {
   void scene.offsetWidth; // restart the arrive animation
   scene.classList.add('arrive');
   $('sceneBg').className = 'scene-bg ' + (isDoor(pos) ? 'room-door' : `room-${pos}`);
-  $('sceneProps').textContent = isDoor(pos) ? '' : ROOMS[pos].props;
+  $('sceneBg').innerHTML = roomSVG(pos);
   $('sceneName').textContent = isDoor(pos) ? `Outside the office · ${SPOTS[pos].name}` : `${ROOMS[pos].name} · CAM ${ROOMS[pos].cam}`;
   $('sceneDoor').className = 'scene-door ' + (pos === 'L' ? 'right-side' : 'left-side');
   // exits sit on the edge of the scene in the direction of the room they lead to
@@ -718,7 +719,8 @@ function buildScene(me) {
     const len = Math.hypot(dx, dy) || 1;
     dx /= len; dy /= len;
     const arrow = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? '→' : '←') : (dy > 0 ? '↓' : '↑');
-    const x = 50 + dx * 38, y = 52 + dy * 38;
+    let x = 50 + dx * 36, y = 50 + dy * 20;
+    if (Math.abs(dx) < 0.35 && dy > 0) x = 24; // keep 'behind you' exits clear of your mascot and the map
     return `<button class="exit" data-spot="${to}" style="left:${x}%;top:${y}%">${arrow} ${isDoor(to) ? 'Sneak to the ' + t.name.toLowerCase() : t.name}</button>`;
   }).join('');
 }
@@ -730,7 +732,7 @@ function renderMascot(st) {
   if (!$('mvMap').dataset.built) buildMascotMap();
   if ($('mvWho').dataset.who !== me.id) {
     $('mvWho').dataset.who = me.id;
-    $('mvWho').innerHTML = `<span class="mv-face">${mascotSVG(me.id, true)}</span> You are <b>${MASCOTS[me.id].title}</b><small>Get into the office and deliver ${MASCOTS[me.id].gift}.</small>`;
+    $('mvWho').innerHTML = `<span class="portrait p-${me.id}">${mascotSVG(me.id, false)}</span><div><b>${MASCOTS[me.id].title.toUpperCase()}</b><small>Deliver ${MASCOTS[me.id].gift} to the guard</small></div>`;
   }
   $('mvClock').textContent = `${Math.min(5, Math.floor(st.t / st.hm)) || 12} AM`;
   $('mvPower').textContent = Math.ceil(st.pw);
@@ -784,7 +786,10 @@ function renderMascot(st) {
         : watched ? 'The camera is on you! Wave hello, or sneak off.'
           : me.cd > 0 ? 'Catching your breath…' : 'Click a glowing exit to sneak closer.';
   $('mvStatus').classList.toggle('alert', watched || lit);
-  $('mvCd').style.width = `${100 - Math.min(100, (me.cd / PLAYER_MOVE_CD) * 100)}%`;
+  $('mvCd').style.strokeDashoffset = `${100.5 * Math.min(1, me.cd / PLAYER_MOVE_CD)}`;
+  $('mvRest').classList.toggle('in', me.cd > 0 && !frozen && !st.bo);
+  $('mvBatt').style.width = `${st.pw}%`;
+  $('mvBatt').classList.toggle('low', st.pw < 25);
   $('mvEnter').hidden = !atDoor;
   $('mvEnter').disabled = me.wait > 0 || st.bo;
   $('mvEnter').textContent = me.wait > 0 ? `GET READY… ${Math.ceil(me.wait / 1000)}` : 'GO IN FOR A HUG!';
@@ -843,9 +848,9 @@ function renderTech(st) {
   $('tvClock').textContent = `${Math.min(5, Math.floor(st.t / st.hm)) || 12} AM`;
   $('tvSys').textContent = `Power use: ${st.use} bar${st.use === 1 ? '' : 's'}`;
   $('tvPower').textContent = `${Math.ceil(st.pw)}%`;
-  $('tvGauge').style.height = `${st.pw}%`;
-  $('tvGauge').classList.toggle('low', st.pw < 25);
-  $('tvHeat').style.width = `${st.heat}%`;
+  $('tvGauge').style.transform = `rotate(${-90 + st.pw * 1.8}deg)`;
+  $('tvPower').classList.toggle('low', st.pw < 25);
+  $('tvHeat').style.height = `${st.heat}%`;
   $('tvHeat').classList.toggle('hot', st.lock || st.heat > 75);
   $('tvGen').classList.toggle('steaming', st.heat > 55 || st.lock);
   $('tvGen').classList.toggle('overheated', st.lock);
