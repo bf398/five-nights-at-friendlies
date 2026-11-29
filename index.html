@@ -223,6 +223,17 @@
         <p class="sub" id="winWait" hidden>Waiting for the guard to go back to the lobby…</p>
       </div>
     </section>
+    <button id="leaveBtn" class="leave-btn" hidden>✕ LEAVE <small>Esc</small></button>
+    <div id="leaveAsk" class="leave-ask" hidden>
+      <div class="leave-card">
+        <h3>Leave the game?</h3>
+        <p id="leaveText">You'll go back to the main menu.</p>
+        <div class="leave-row">
+          <button class="big alt small" id="leaveStay">KEEP PLAYING</button>
+          <button class="big small" id="leaveGo">LEAVE</button>
+        </div>
+      </div>
+    </div>
   </div>
   <script type="module" src="/src/main.js"></script>
 </body>

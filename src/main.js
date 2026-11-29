@@ -79,8 +79,66 @@ function newState(mode) {
 }
 
 // ================= screens =================
+const IN_GAME = ['game', 'mascotView', 'techView', 'hug', 'win'];
 function show(id) {
   document.querySelectorAll('.screen').forEach((s) => s.classList.toggle('active', s.id === id));
+  $('leaveBtn').hidden = !IN_GAME.includes(id);
+  if (!IN_GAME.includes(id)) $('leaveAsk').hidden = true;
+}
+
+// ---------- leaving ----------
+function askLeave() {
+  if ($('leaveBtn').hidden) return;
+  const onEnd = $('hug').classList.contains('active') || $('win').classList.contains('active');
+  if (onEnd) return leaveGame();
+  const guardMp = S && S.mode === 'mp' && !S.over;
+  $('leaveText').textContent = guardMp
+    ? 'You\'re the guard, so the night ends and everyone goes back to the lobby.'
+    : net.room ? 'You\'ll go back to the lobby and the computer takes over your role. You can pick a role again from there.' : 'You\'ll go back to the main menu. This night won\'t be saved.';
+  $('leaveAsk').hidden = false;
+}
+
+// leave the night: party players go back to the lobby, solo players to the menu
+function leaveGame() {
+  $('leaveAsk').hidden = true;
+  clearInterval(loop);
+  loop = null;
+  sfx.ambience(false);
+  input = { lightL: false, lightR: false };
+  S = null;
+  if (net.room) {
+    net.role = null;
+    net.q = [];
+    net.pres({ role: null, st: null, q: [] });
+    net.view = 'lobby';
+    show('lobby');
+    net.update();
+    return;
+  }
+  show('title');
+}
+
+// leave the room completely (lobby's "Menu" button)
+function leaveRoom() {
+  $('leaveAsk').hidden = true;
+  clearInterval(loop);
+  loop = null;
+  sfx.ambience(false);
+  input = { lightL: false, lightR: false };
+  S = null;
+  if (net.room) {
+    net.pres({ role: null, st: null, q: [] });
+    const r = net.room;
+    net.room = null;
+    clearInterval(net.poll);
+    Promise.resolve(r.leave && r.leave()).catch(() => {});
+    net.role = null;
+    net.view = null;
+    $('joinRow').classList.remove('joined');
+    $('lobbyMsg').textContent = '';
+    $('mpStartBtn').hidden = true;
+  }
+  show('title');
 }
 
 function startNight(mode = 'solo') {
@@ -905,11 +963,15 @@ $('mpBtn').onclick = () => {
   net.view = 'lobby';
   show('lobby');
 };
-$('lobbyBack').onclick = () => {
-  if (net.role === 'guard' && S && S.mode === 'mp' && !S.over) return;
-  if (net.room) { net.pres({ role: null, st: null, q: [] }); net.role = null; }
-  show('title');
-};
+$('lobbyBack').onclick = leaveRoom;
+$('leaveBtn').onclick = askLeave;
+$('leaveStay').onclick = () => { $('leaveAsk').hidden = true; };
+$('leaveGo').onclick = leaveGame;
+addEventListener('keydown', (e) => {
+  if (e.key !== 'Escape') return;
+  if (!$('leaveAsk').hidden) $('leaveAsk').hidden = true;
+  else askLeave();
+});
 $('joinBtn').onclick = () => net.join();
 $('codeInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') net.join(); });
 $('nameInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') net.join(); });
@@ -973,7 +1035,7 @@ $('tvFuses').addEventListener('click', (e) => {
 });
 
 // keyboard
-const playingGuard = () => S && !S.over && $('game').classList.contains('active');
+const playingGuard = () => S && !S.over && $('game').classList.contains('active') && $('leaveAsk').hidden;
 addEventListener('keydown', (e) => {
   if (!playingGuard() || e.repeat) return;
   const k = e.key.toLowerCase();
