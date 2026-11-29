@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Snuggle Shift</title>
+  <link rel="stylesheet" href="/src/style.css" />
+</head>
+<body>
+  <div id="stage">
+    <!-- title -->
+    <section id="title" class="screen active">
+      <div class="title-glow">
+        <h1>SNUGGLE<br/>SHIFT</h1>
+        <p class="tag">Survive the night. Avoid the hugs.</p>
+        <div class="title-mascots" id="titleMascots"></div>
+        <button id="startBtn" class="big">START NIGHT <span id="startNight">1</span></button>
+        <p class="hint">Mouse, or keys: <b>A</b>/<b>D</b> doors · <b>Q</b>/<b>E</b> lights · <b>Space</b> cameras</p>
+      </div>
+    </section>
+
+    <!-- game -->
+    <section id="game" class="screen">
+      <div id="office">
+        <div class="wall"></div>
+        <div class="doorway left" id="doorL">
+          <div class="door-light"></div>
+          <div class="peek" id="peekL"></div>
+          <div class="shutter"><span>CLOSED</span></div>
+        </div>
+        <div class="doorway right" id="doorR">
+          <div class="door-light"></div>
+          <div class="peek" id="peekR"></div>
+          <div class="shutter"><span>CLOSED</span></div>
+        </div>
+        <div class="desk">
+          <div class="monitor-off">🧁</div>
+          <div class="poster">EMPLOYEE OF THE MONTH<br/><span>(it's you, it's always you)</span></div>
+          <div class="note" id="note"></div>
+        </div>
+        <div class="panel left">
+          <button id="btnDoorL" class="ctl door">DOOR <small>A</small></button>
+          <button id="btnLightL" class="ctl light">LIGHT <small>Q</small></button>
+        </div>
+        <div class="panel right">
+          <button id="btnDoorR" class="ctl door">DOOR <small>D</small></button>
+          <button id="btnLightR" class="ctl light">LIGHT <small>E</small></button>
+        </div>
+        <div class="vignette"></div>
+      </div>
+
+      <div id="cams" class="hidden">
+        <div class="cam-view" id="camView">
+          <div class="cam-room" id="camRoom"></div>
+          <canvas id="static" width="320" height="180"></canvas>
+          <div class="cam-label"><span class="rec">● REC</span> <span id="camName">CAM</span></div>
+        </div>
+        <div class="map" id="map"></div>
+      </div>
+
+      <div id="hud">
+        <div class="clock"><span id="clock">12 AM</span><small id="nightLbl">Night 1</small></div>
+        <div class="power">Power left: <b id="power">100</b>%<div class="usage" id="usage"></div></div>
+        <button id="camBtn" class="cam-toggle">▲ CAMERAS <small>Space</small></button>
+        <div class="toast" id="toast"></div>
+      </div>
+    </section>
+
+    <!-- endings -->
+    <section id="hug" class="screen">
+      <div class="hug-zoom" id="hugZoom"></div>
+      <div class="hug-card" id="hugCard">
+        <h2 id="hugTitle">SURPRISE!</h2>
+        <p id="hugText"></p>
+        <p class="sub">Night failed (very happily).</p>
+        <button class="big" id="retryBtn">TRY AGAIN</button>
+      </div>
+    </section>
+
+    <section id="win" class="screen">
+      <div class="win-card">
+        <div class="six">6:00 AM</div>
+        <h2>Shift survived!</h2>
+        <p id="winText"></p>
+        <button class="big" id="nextBtn">NEXT NIGHT</button>
+      </div>
+    </section>
+  </div>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
