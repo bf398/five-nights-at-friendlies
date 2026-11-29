@@ -14,37 +14,65 @@
         <h1>SNUGGLE<br/>SHIFT</h1>
         <p class="tag">Survive the night. Avoid the hugs.</p>
         <div class="title-mascots" id="titleMascots"></div>
-        <button id="startBtn" class="big">START NIGHT <span id="startNight">1</span></button>
-        <p class="hint">Mouse, or keys: <b>A</b>/<b>D</b> doors · <b>Q</b>/<b>E</b> lights · <b>Space</b> cameras</p>
+        <div class="title-btns">
+          <button id="startBtn" class="big">PLAY SOLO · NIGHT <span id="startNight">1</span></button>
+          <button id="mpBtn" class="big alt">PLAY WITH FRIENDS</button>
+        </div>
+        <p class="hint" id="mpHint">Mouse: move to look around · hover the bottom bar for cameras · hold LIGHT · click DOOR</p>
       </div>
     </section>
 
-    <!-- game -->
+    <!-- multiplayer lobby -->
+    <section id="lobby" class="screen">
+      <div class="lobby-wrap">
+        <div class="lobby-head">
+          <h2>Party lobby</h2>
+          <button class="ghost" id="lobbyBack">← Menu</button>
+        </div>
+        <div class="join-row" id="joinRow">
+          <label for="codeInput">Room code</label>
+          <input id="codeInput" maxlength="6" autocomplete="off" />
+          <label for="nameInput">Your name</label>
+          <input id="nameInput" maxlength="14" autocomplete="off" />
+          <button class="big small" id="joinBtn">JOIN</button>
+        </div>
+        <p class="lobby-msg" id="lobbyMsg"></p>
+        <div class="roles" id="roles"></div>
+        <div class="lobby-foot">
+          <p id="lobbyStatus"></p>
+          <button class="big" id="mpStartBtn" hidden>START THE NIGHT</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- guard: office -->
     <section id="game" class="screen">
-      <div id="office">
-        <div class="wall"></div>
-        <div class="doorway left" id="doorL">
-          <div class="door-light"></div>
-          <div class="peek" id="peekL"></div>
-          <div class="shutter"><span>CLOSED</span></div>
-        </div>
-        <div class="doorway right" id="doorR">
-          <div class="door-light"></div>
-          <div class="peek" id="peekR"></div>
-          <div class="shutter"><span>CLOSED</span></div>
-        </div>
-        <div class="desk">
-          <div class="monitor-off">🧁</div>
-          <div class="poster">EMPLOYEE OF THE MONTH<br/><span>(it's you, it's always you)</span></div>
-          <div class="note" id="note"></div>
-        </div>
-        <div class="panel left">
-          <button id="btnDoorL" class="ctl door">DOOR <small>A</small></button>
-          <button id="btnLightL" class="ctl light">LIGHT <small>Q</small></button>
-        </div>
-        <div class="panel right">
-          <button id="btnDoorR" class="ctl door">DOOR <small>D</small></button>
-          <button id="btnLightR" class="ctl light">LIGHT <small>E</small></button>
+      <div id="officeView">
+        <div id="office">
+          <div class="wall"></div>
+          <div class="doorway left" id="doorL">
+            <div class="door-light"></div>
+            <div class="peek" id="peekL"></div>
+            <div class="shutter"><span>CLOSED</span></div>
+          </div>
+          <div class="doorway right" id="doorR">
+            <div class="door-light"></div>
+            <div class="peek" id="peekR"></div>
+            <div class="shutter"><span>CLOSED</span></div>
+          </div>
+          <div class="desk">
+            <div class="monitor-off">🧁</div>
+            <div class="poster">EMPLOYEE OF THE MONTH<br/><span>(it's you, it's always you)</span></div>
+            <div class="note" id="note"></div>
+          </div>
+          <div class="panel left">
+            <button id="btnDoorL" class="ctl door">DOOR <small>A</small></button>
+            <button id="btnLightL" class="ctl light">LIGHT <small>hold · Q</small></button>
+          </div>
+          <div class="panel right">
+            <button id="btnDoorR" class="ctl door">DOOR <small>D</small></button>
+            <button id="btnLightR" class="ctl light">LIGHT <small>hold · E</small></button>
+          </div>
         </div>
         <div class="vignette"></div>
       </div>
@@ -60,10 +88,54 @@
 
       <div id="hud">
         <div class="clock"><span id="clock">12 AM</span><small id="nightLbl">Night 1</small></div>
-        <div class="power">Power left: <b id="power">100</b>%<div class="usage" id="usage"></div></div>
-        <button id="camBtn" class="cam-toggle">▲ CAMERAS <small>Space</small></button>
+        <div class="power">Power left: <b id="power">100</b>%<div class="usage" id="usage"></div><div class="breakers" id="breakers"></div></div>
+        <div id="camBtn" class="cam-toggle" role="button" tabindex="0">▲ CAMERAS <small>hover or Space</small></div>
         <div class="toast" id="toast"></div>
       </div>
+    </section>
+
+    <!-- mascot player view -->
+    <section id="mascotView" class="screen">
+      <div class="mv-top">
+        <div class="mv-who" id="mvWho"></div>
+        <div class="mv-stats"><span id="mvClock">12 AM</span><small>Guard's power: <b id="mvPower">100</b>%</small></div>
+      </div>
+      <div class="mv-body">
+        <div class="mv-map" id="mvMap"></div>
+        <div class="mv-side">
+          <p class="mv-status" id="mvStatus"></p>
+          <div class="cooldown"><i id="mvCd"></i></div>
+          <button class="big wide" id="mvEnter" hidden>GO IN FOR A HUG!</button>
+          <p class="mv-note" id="mvEnterNote" hidden>If the door is shut, you get sent home.</p>
+          <button class="big alt wide" id="mvTrip">TRIP A BREAKER</button>
+          <p class="mv-note" id="mvTripNote">Knocks out one of the guard's doors, lights or cameras until the Power Tech fixes it.</p>
+        </div>
+      </div>
+      <div class="toast" id="mvToast"></div>
+    </section>
+
+    <!-- power tech view -->
+    <section id="techView" class="screen">
+      <div class="mv-top">
+        <div class="mv-who"><span class="role-ico">⚡</span> POWER TECH <small>Keep the guard's power on until 6 AM</small></div>
+        <div class="mv-stats"><span id="tvClock">12 AM</span><small id="tvSys"></small></div>
+      </div>
+      <div class="tv-body">
+        <div class="gen">
+          <h3>Generator</h3>
+          <div class="gauge"><div class="gauge-fill" id="tvGauge"></div><span id="tvPower">100%</span></div>
+          <div class="usage big-usage" id="tvUsage"></div>
+          <button class="big wide crank" id="tvCrank">CRANK! <small>click fast, but don't overheat</small></button>
+          <div class="heat"><span>Heat</span><div class="heat-bar"><i id="tvHeat"></i></div></div>
+          <p class="mv-note" id="tvHeatNote"></p>
+        </div>
+        <div class="fuses">
+          <h3>Breaker box</h3>
+          <div class="fuse-grid" id="tvFuses"></div>
+          <p class="mv-note">When a mascot trips a breaker, flip it back so the guard can use it again.</p>
+        </div>
+      </div>
+      <div class="toast" id="tvToast"></div>
     </section>
 
     <!-- endings -->
@@ -72,17 +144,19 @@
       <div class="hug-card" id="hugCard">
         <h2 id="hugTitle">SURPRISE!</h2>
         <p id="hugText"></p>
-        <p class="sub">Night failed (very happily).</p>
+        <p class="sub" id="hugSub">Night failed (very happily).</p>
         <button class="big" id="retryBtn">TRY AGAIN</button>
+        <p class="sub" id="hugWait" hidden>Waiting for the guard to go back to the lobby…</p>
       </div>
     </section>
 
     <section id="win" class="screen">
       <div class="win-card">
         <div class="six">6:00 AM</div>
-        <h2>Shift survived!</h2>
+        <h2 id="winTitle">Shift survived!</h2>
         <p id="winText"></p>
         <button class="big" id="nextBtn">NEXT NIGHT</button>
+        <p class="sub" id="winWait" hidden>Waiting for the guard to go back to the lobby…</p>
       </div>
     </section>
   </div>

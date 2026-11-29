@@ -27,3 +27,16 @@ Open the URL it prints (http://localhost:5173).
 
 All art is inline SVG and all sound is synthesised with WebAudio, so there are no asset files.
 Testing hook: `?night=3` starts on night 3.
+
+## Party mode (1 to 5 players)
+
+Open the game from its shared Claude link, press **Play with friends**, and everyone types the same room code.
+Pick any role; empty mascot roles are played by the computer.
+
+- **Night Guard**: the normal game (doors, lights, cameras). Starts the night. Wins at 6 AM.
+- **Power Tech** (optional): cranks the generator for extra power (watch the heat) and fixes tripped breakers.
+- **Biscuit, Mochi, Pip**: click a highlighted room to sneak closer, then GO IN FOR A HUG at a door.
+  If the door is shut you get sent home. TRIP A BREAKER knocks out one of the guard's systems until the tech fixes it.
+  Pip can't move while the guard is watching him on camera.
+
+Multiplayer uses the Claude artifact `room` capability, so with `npm run dev` only solo mode is available.
